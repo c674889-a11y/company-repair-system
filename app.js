@@ -23,6 +23,7 @@ function showPage(pageId) {
 
 navItems.forEach((item) => item.addEventListener('click', () => showPage(item.dataset.page)));
 document.querySelector('.mobile-menu').addEventListener('click', () => document.querySelector('.sidebar').classList.toggle('open'));
+document.querySelector('.more-button').addEventListener('click', async () => { if (supabaseClient) { await supabaseClient.auth.signOut(); window.location.reload(); } });
 document.querySelector('.modal-close').addEventListener('click', () => document.querySelector('#ticketModal').classList.remove('open'));
 document.querySelector('#ticketModal').addEventListener('click', (event) => { if (event.target.id === 'ticketModal') event.target.classList.remove('open'); });
 
