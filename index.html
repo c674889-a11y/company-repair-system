@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>公司報修系統</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">修</div>
+          <div>
+            <strong>公司報修系統</strong>
+            <span>Service Desk</span>
+          </div>
+        </div>
+        <nav class="main-nav" aria-label="主要導覽">
+          <button class="nav-item active" data-page="dashboard">總覽</button>
+          <button class="nav-item" data-page="tickets">我的報修</button>
+          <button class="nav-item" data-page="create">新增報修</button>
+          <button class="nav-item" data-page="team">維修工作台</button>
+          <button class="nav-item" data-page="admin">管理後台</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="nav-item muted">通知中心 <span class="nav-badge">3</span></button>
+          <div class="user-card">
+            <div class="avatar">林</div>
+            <div><strong>林怡君</strong><span>一般使用者</span></div>
+            <button class="more-button" aria-label="更多選項">•••</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <button class="mobile-menu" aria-label="開啟選單">☰</button>
+          <div class="breadcrumbs"><span>公司報修系統</span><b>/</b><strong id="breadcrumb">總覽</strong></div>
+          <div class="topbar-actions"><button class="icon-button" aria-label="搜尋">⌕</button><button class="icon-button" aria-label="通知">♢<i></i></button><div class="avatar small">林</div></div>
+        </header>
+
+        <section id="dashboard" class="page active-page">
+          <div class="page-heading"><div><p class="eyebrow">COMPANY SERVICE DESK</p><h1>早安，怡君</h1><p class="subtitle">這裡是目前的報修概況。</p></div><button class="primary-button" data-page="create">＋ 新增報修</button></div>
+          <div class="stat-grid">
+            <article class="stat-card"><span class="stat-icon blue">▱</span><div><p>我的報修</p><strong>12</strong><small>總案件數</small></div></article>
+            <article class="stat-card"><span class="stat-icon amber">◷</span><div><p>處理中</p><strong>4</strong><small>需要持續追蹤</small></div></article>
+            <article class="stat-card"><span class="stat-icon green">✓</span><div><p>已完成</p><strong>8</strong><small>本月完成</small></div></article>
+            <article class="stat-card"><span class="stat-icon red">!</span><div><p>待我確認</p><strong>1</strong><small>請確認維修結果</small></div></article>
+          </div>
+          <div class="section-row"><div><h2>最近報修</h2><p class="section-caption">最近更新的案件</p></div><button class="text-button" data-page="tickets">查看全部 →</button></div>
+          <div class="table-card"><div class="table-head"><span>案件編號</span><span>問題內容</span><span>類別</span><span>狀態</span><span>更新時間</span></div><div class="ticket-row" data-ticket="SR-2025-0148"><strong>SR-2025-0148</strong><span>三樓飲水機無法出水</span><span class="tag">設備</span><span class="status progress">處理中</span><span>今天 10:42</span></div><div class="ticket-row" data-ticket="SR-2025-0142"><strong>SR-2025-0142</strong><span>會議室 A 投影機訊號異常</span><span class="tag">設備</span><span class="status waiting">待我確認</span><span>昨天 16:20</span></div><div class="ticket-row" data-ticket="SR-2025-0136"><strong>SR-2025-0136</strong><span>辦公區網路連線不穩</span><span class="tag">網路</span><span class="status done">已完成</span><span>05/08 14:05</span></div></div>
+          <div class="section-row"><div><h2>常用服務</h2><p class="section-caption">快速開始新的報修</p></div></div>
+          <div class="quick-grid"><button class="quick-card" data-page="create"><span>⌁</span><strong>水電報修</strong><small>燈具、插座、空調與給排水</small></button><button class="quick-card" data-page="create"><span>⌘</span><strong>網路報修</strong><small>網路、電話與資訊設備</small></button><button class="quick-card" data-page="create"><span>▣</span><strong>設備報修</strong><small>辦公設備與公共設施</small></button></div>
+        </section>
+
+        <section id="tickets" class="page"><div class="page-heading"><div><p class="eyebrow">REQUESTS</p><h1>我的報修</h1><p class="subtitle">追蹤你提交的所有案件。</p></div><button class="primary-button" data-page="create">＋ 新增報修</button></div><div class="filter-bar"><div class="search-field">⌕ <input placeholder="搜尋案件編號或問題內容" /></div><select><option>全部狀態</option><option>處理中</option><option>待我確認</option><option>已完成</option></select><select><option>全部類別</option><option>水電</option><option>網路</option><option>設備</option></select></div><div class="table-card full-table"><div class="table-head"><span>案件編號</span><span>問題內容</span><span>類別</span><span>狀態</span><span>更新時間</span></div><div class="ticket-row"><strong>SR-2025-0148</strong><span>三樓飲水機無法出水</span><span class="tag">設備</span><span class="status progress">處理中</span><span>今天 10:42</span></div><div class="ticket-row"><strong>SR-2025-0142</strong><span>會議室 A 投影機訊號異常</span><span class="tag">設備</span><span class="status waiting">待我確認</span><span>昨天 16:20</span></div><div class="ticket-row"><strong>SR-2025-0136</strong><span>辦公區網路連線不穩</span><span class="tag">網路</span><span class="status done">已完成</span><span>05/08 14:05</span></div><div class="ticket-row"><strong>SR-2025-0128</strong><span>茶水間水龍頭漏水</span><span class="tag">水電</span><span class="status done">已完成</span><span>05/03 09:18</span></div></div></section>
+
+        <section id="create" class="page"><div class="page-heading"><div><p class="eyebrow">NEW REQUEST</p><h1>新增報修</h1><p class="subtitle">請提供問題資訊，方便維修團隊快速處理。</p></div><span class="draft-label">草稿會自動保存</span></div><div class="form-layout"><form class="form-card" onsubmit="return false"><div class="form-section"><h2>問題資訊</h2><div class="form-grid"><label>報修類別<select><option>請選擇類別</option><option>水電</option><option>網路</option><option>設備</option></select></label><label>緊急程度<select><option>一般</option><option>重要</option><option>緊急</option></select></label><label class="wide">問題標題<input placeholder="例如：三樓飲水機無法出水" /></label><label class="wide">問題描述<textarea rows="5" placeholder="請描述發生時間、影響範圍與已嘗試的處理方式"></textarea></label></div></div><div class="form-section"><h2>地點與聯絡方式</h2><div class="form-grid"><label>所在區域<select><option>請選擇區域</option><option>總公司一樓</option><option>總公司二樓</option><option>總公司三樓</option></select></label><label>詳細位置<input placeholder="例如：茶水間旁" /></label><label class="wide">方便聯絡時間<input placeholder="例如：09:00–18:00" /></label></div></div><div class="form-section"><h2>附件</h2><div class="upload-box"><span>＋</span><strong>拖曳檔案到這裡，或點擊上傳</strong><small>支援 JPG、PNG、PDF，單一檔案最大 10MB</small></div></div><div class="form-actions"><button class="secondary-button">儲存草稿</button><button class="primary-button" type="submit">送出報修</button></div></form><aside class="tip-card"><span class="tip-icon">✦</span><h3>填寫小提醒</h3><p>清楚描述問題與所在位置，可以幫助維修人員更快準備工具與零件。</p><ul><li>補充發生時間</li><li>說明是否影響其他同仁</li><li>附上現場照片</li></ul></aside></div></section>
+
+        <section id="team" class="page"><div class="page-heading"><div><p class="eyebrow">TECHNICIAN WORKSPACE</p><h1>維修工作台</h1><p class="subtitle">集中處理已指派給你的維修案件。</p></div><button class="secondary-button">匯出清單</button></div><div class="stat-grid compact"><article class="stat-card"><div><p>待處理</p><strong>6</strong></div></article><article class="stat-card"><div><p>處理中</p><strong>4</strong></div></article><article class="stat-card"><div><p>今日到期</p><strong>2</strong></div></article></div><div class="table-card full-table"><div class="table-head"><span>案件編號</span><span>問題內容</span><span>地點</span><span>優先程度</span><span>狀態</span></div><div class="ticket-row"><strong>SR-2025-0148</strong><span>三樓飲水機無法出水</span><span>三樓茶水間</span><span class="priority high">重要</span><span class="status progress">處理中</span></div><div class="ticket-row"><strong>SR-2025-0145</strong><span>二樓影印機卡紙</span><span>二樓行政區</span><span class="priority normal">一般</span><span class="status new">待處理</span></div></div></section>
+
+        <section id="admin" class="page"><div class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>管理後台</h1><p class="subtitle">掌握全公司的報修進度與服務品質。</p></div><button class="secondary-button">下載報表</button></div><div class="admin-grid"><article class="chart-card"><div class="card-title"><div><h2>案件趨勢</h2><p>近 30 天案件量</p></div><span class="trend">↑ 12.5%</span></div><div class="fake-chart"><i style="height:32%"></i><i style="height:48%"></i><i style="height:42%"></i><i style="height:65%"></i><i style="height:56%"></i><i style="height:78%"></i><i style="height:68%"></i><i style="height:88%"></i></div></article><article class="chart-card"><div class="card-title"><div><h2>案件分類</h2><p>本月各類別比例</p></div></div><div class="donut-wrap"><div class="donut"></div><div class="legend"><span><i class="dot blue-dot"></i>設備 45%</span><span><i class="dot teal-dot"></i>網路 32%</span><span><i class="dot amber-dot"></i>水電 23%</span></div></div></article></div></section>
+      </main>
+    </div>
+    <div class="modal" id="ticketModal"><div class="modal-panel"><button class="modal-close">×</button><p class="eyebrow">REQUEST DETAIL</p><h2 id="modalTitle">SR-2025-0148</h2><div class="modal-status status progress">處理中</div><div class="detail-list"><div><span>問題內容</span><strong>三樓飲水機無法出水</strong></div><div><span>類別</span><strong>設備</strong></div><div><span>地點</span><strong>三樓茶水間</strong></div><div><span>負責人</span><strong>陳志明</strong></div></div><div class="timeline"><div><i></i><div><strong>維修人員已接單</strong><small>今天 10:42</small></div></div><div><i></i><div><strong>案件已指派給陳志明</strong><small>今天 09:30</small></div></div><div><i></i><div><strong>報修人已送出案件</strong><small>今天 09:15</small></div></div></div></div></div>
+    <script src="app.js"></script>
+  </body>
+</html>
