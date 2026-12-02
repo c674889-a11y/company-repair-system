@@ -1,7 +1,6 @@
 const SUPABASE_URL = 'https://wnpuxkhdqsmgpwpffbax.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lhCs9CYaQA8iydFNGBPr6w_IOs9biYo';
-const supabaseLibrary = window.supabase || globalThis.supabase;
-const supabaseClient = supabaseLibrary ? supabaseLibrary.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let supabaseClient = null;
 let currentUser = null;
 let currentProfile = null;
 let authMode = 'signin';
@@ -112,5 +111,5 @@ document.querySelector('#uploadBox').addEventListener('click', () => document.qu
 document.querySelector('#requestFiles').addEventListener('change', (event) => { document.querySelector('#fileList').textContent = [...event.target.files].map((file) => file.name).join('、'); });
 document.querySelector('#saveDraftButton').addEventListener('click', async () => { const title = document.querySelector('#requestTitle').value.trim(); if (!title) return; await supabaseClient.from('repair_requests').insert({ requester_id: currentUser.id, category: document.querySelector('#requestCategory').value || 'equipment', priority: document.querySelector('#requestPriority').value, title, description: document.querySelector('#requestDescription').value.trim() || '尚未補充', status: 'draft' }); showPage('tickets'); await loadRequests(); });
 
-supabaseClient.auth.getSession().then(({ data }) => startApp(data.session?.user));
-supabaseClient.auth.onAuthStateChange((_event, session) => { if (session?.user) startApp(session.user); });
+async function initSupabase() { try { const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2'); supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY); const { data } = await supabaseClient.auth.getSession(); await startApp(data.session?.user); supabaseClient.auth.onAuthStateChange((_event, session) => { if (session?.user) startApp(session.user); }); } catch (error) { authError.textContent = '登入服務載入失敗，請重新整理頁面。'; console.error(error); } }
+initSupabase();
