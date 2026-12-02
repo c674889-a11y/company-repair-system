@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://wnpuxkhdqsmgpwpffbax.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lhCs9CYaQA8iydFNGBPr6w_IOs9biYo';
 const supabaseLibrary = window.supabase || globalThis.supabase;
-const supabase = supabaseLibrary ? supabaseLibrary.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const supabaseClient = supabaseLibrary ? supabaseLibrary.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let currentUser = null;
 let currentProfile = null;
 let authMode = 'signin';
@@ -42,21 +42,21 @@ document.querySelector('#authModeSwitch').addEventListener('click', () => {
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   authError.textContent = '';
-  if (!supabase) { authError.textContent = '登入服務載入失敗，請重新整理頁面。'; return; }
+  if (!supabaseClient) { authError.textContent = '登入服務載入失敗，請重新整理頁面。'; return; }
   const email = document.querySelector('#authEmail').value.trim();
   const password = document.querySelector('#authPassword').value;
   const result = authMode === 'signin'
-    ? await supabase.auth.signInWithPassword({ email, password })
-    : await supabase.auth.signUp({ email, password, options: { data: { name: email.split('@')[0] } } });
+    ? await supabaseClient.auth.signInWithPassword({ email, password })
+    : await supabaseClient.auth.signUp({ email, password, options: { data: { name: email.split('@')[0] } } });
   if (result.error) { authError.textContent = result.error.message; return; }
   if (authMode === 'signup' && !result.data.session) { authError.textContent = '註冊成功，請先到信箱完成驗證。'; return; }
   await startApp(result.data.session?.user || result.data.user);
 });
 
 async function startApp(user) {
-  if (!user || !supabase) return;
+  if (!user || !supabaseClient) return;
   currentUser = user;
-  const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+  const { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
   currentProfile = data;
   authScreen.classList.add('hidden');
   document.querySelector('.app-shell').style.visibility = 'visible';
@@ -66,7 +66,7 @@ async function startApp(user) {
 }
 
 async function loadRequests() {
-  const { data, error } = await supabase.from('repair_requests').select('*, locations(name)').order('created_at', { ascending: false });
+  const { data, error } = await supabaseClient.from('repair_requests').select('*, locations(name)').order('created_at', { ascending: false });
   if (error) { console.error(error); return; }
   const requests = data || [];
   const rows = requests.slice(0, 8).map((request) => `<div class="ticket-row" data-request-id="${request.id}"><strong>${ticketNumber(request.ticket_no)}</strong><span>${request.title}</span><span class="tag">${formatCategory(request.category)}</span><span class="status ${statusClass(request.status)}">${formatStatus(request.status)}</span><span>${new Date(request.updated_at).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>`).join('');
@@ -81,7 +81,7 @@ async function loadRequests() {
 }
 
 async function openRequest(requestId) {
-  const { data } = await supabase.from('repair_requests').select('*, locations(name), profiles!repair_requests_technician_id_fkey(name)').eq('id', requestId).single();
+  const { data } = await supabaseClient.from('repair_requests').select('*, locations(name), profiles!repair_requests_technician_id_fkey(name)').eq('id', requestId).single();
   if (!data) return;
   document.querySelector('#modalTitle').textContent = ticketNumber(data.ticket_no);
   document.querySelector('.modal-status').textContent = formatStatus(data.status);
@@ -98,19 +98,19 @@ document.querySelector('#create form').addEventListener('submit', async (event) 
   event.preventDefault();
   const payload = { requester_id: currentUser.id, category: document.querySelector('#requestCategory').value, priority: document.querySelector('#requestPriority').value, title: document.querySelector('#requestTitle').value.trim(), description: document.querySelector('#requestDescription').value.trim(), contact_time: document.querySelector('#requestContactTime').value.trim() };
   if (!payload.category || !payload.title || !payload.description) return;
-  const { data, error } = await supabase.from('repair_requests').insert(payload).select().single();
+  const { data, error } = await supabaseClient.from('repair_requests').insert(payload).select().single();
   if (error) { window.alert(error.message); return; }
   for (const file of document.querySelector('#requestFiles').files) {
     const path = `${currentUser.id}/${data.id}/${Date.now()}-${file.name}`;
-    const upload = await supabase.storage.from('repair-attachments').upload(path, file);
-    if (!upload.error) await supabase.from('request_attachments').insert({ request_id: data.id, uploaded_by: currentUser.id, file_name: file.name, file_path: path, file_type: file.type });
+    const upload = await supabaseClient.storage.from('repair-attachments').upload(path, file);
+    if (!upload.error) await supabaseClient.from('request_attachments').insert({ request_id: data.id, uploaded_by: currentUser.id, file_name: file.name, file_path: path, file_type: file.type });
   }
   event.target.reset(); document.querySelector('#fileList').textContent = ''; showPage('tickets'); await loadRequests();
 });
 
 document.querySelector('#uploadBox').addEventListener('click', () => document.querySelector('#requestFiles').click());
 document.querySelector('#requestFiles').addEventListener('change', (event) => { document.querySelector('#fileList').textContent = [...event.target.files].map((file) => file.name).join('、'); });
-document.querySelector('#saveDraftButton').addEventListener('click', async () => { const title = document.querySelector('#requestTitle').value.trim(); if (!title) return; await supabase.from('repair_requests').insert({ requester_id: currentUser.id, category: document.querySelector('#requestCategory').value || 'equipment', priority: document.querySelector('#requestPriority').value, title, description: document.querySelector('#requestDescription').value.trim() || '尚未補充', status: 'draft' }); showPage('tickets'); await loadRequests(); });
+document.querySelector('#saveDraftButton').addEventListener('click', async () => { const title = document.querySelector('#requestTitle').value.trim(); if (!title) return; await supabaseClient.from('repair_requests').insert({ requester_id: currentUser.id, category: document.querySelector('#requestCategory').value || 'equipment', priority: document.querySelector('#requestPriority').value, title, description: document.querySelector('#requestDescription').value.trim() || '尚未補充', status: 'draft' }); showPage('tickets'); await loadRequests(); });
 
-supabase.auth.getSession().then(({ data }) => startApp(data.session?.user));
-supabase.auth.onAuthStateChange((_event, session) => { if (session?.user) startApp(session.user); });
+supabaseClient.auth.getSession().then(({ data }) => startApp(data.session?.user));
+supabaseClient.auth.onAuthStateChange((_event, session) => { if (session?.user) startApp(session.user); });
