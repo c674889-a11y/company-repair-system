@@ -1,7 +1,17 @@
+const SUPABASE_URL = 'https://wnpuxkhdqsmgpwpffbax.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_lhCs9CYaQA8iydFNGBPr6w_IOs9biYo';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let currentProfile = null;
+let authMode = 'signin';
+
 const pages = [...document.querySelectorAll('.page')];
 const navItems = [...document.querySelectorAll('[data-page]')];
 const breadcrumb = document.querySelector('#breadcrumb');
 const labels = { dashboard: '總覽', tickets: '我的報修', create: '新增報修', team: '維修工作台', admin: '管理後台' };
+const authScreen = document.querySelector('#authScreen');
+const authForm = document.querySelector('#authForm');
+const authError = document.querySelector('#authError');
 
 function showPage(pageId) {
   pages.forEach((page) => page.classList.toggle('active-page', page.id === pageId));
@@ -13,6 +23,91 @@ function showPage(pageId) {
 
 navItems.forEach((item) => item.addEventListener('click', () => showPage(item.dataset.page)));
 document.querySelector('.mobile-menu').addEventListener('click', () => document.querySelector('.sidebar').classList.toggle('open'));
-document.querySelectorAll('.ticket-row').forEach((row) => row.addEventListener('click', () => document.querySelector('#ticketModal').classList.add('open')));
 document.querySelector('.modal-close').addEventListener('click', () => document.querySelector('#ticketModal').classList.remove('open'));
 document.querySelector('#ticketModal').addEventListener('click', (event) => { if (event.target.id === 'ticketModal') event.target.classList.remove('open'); });
+
+function formatCategory(category) { return ({ water_electricity: '水電', network: '網路', equipment: '設備' })[category] || category; }
+function formatStatus(status) { return ({ submitted: '已送出', assigned: '已指派', in_progress: '處理中', pending_user_confirmation: '待我確認', completed: '已完成', cancelled: '已取消', reopened: '重新開啟', draft: '草稿' })[status] || status; }
+function statusClass(status) { return status === 'completed' ? 'done' : status === 'pending_user_confirmation' ? 'waiting' : status === 'in_progress' || status === 'assigned' ? 'progress' : 'new'; }
+function ticketNumber(ticket) { return `SR-${String(ticket).padStart(6, '0')}`; }
+
+document.querySelector('#authModeSwitch').addEventListener('click', () => {
+  authMode = authMode === 'signin' ? 'signup' : 'signin';
+  authForm.querySelector('button[type="submit"]').textContent = authMode === 'signin' ? '登入' : '建立帳號';
+  document.querySelector('#authModeSwitch').textContent = authMode === 'signin' ? '還沒有帳號？註冊' : '已有帳號？登入';
+  authError.textContent = '';
+});
+
+authForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  authError.textContent = '';
+  const email = document.querySelector('#authEmail').value.trim();
+  const password = document.querySelector('#authPassword').value;
+  const result = authMode === 'signin'
+    ? await supabase.auth.signInWithPassword({ email, password })
+    : await supabase.auth.signUp({ email, password, options: { data: { name: email.split('@')[0] } } });
+  if (result.error) { authError.textContent = result.error.message; return; }
+  if (authMode === 'signup' && !result.data.session) { authError.textContent = '註冊成功，請先到信箱完成驗證。'; return; }
+  await startApp(result.data.session?.user || result.data.user);
+});
+
+async function startApp(user) {
+  if (!user) return;
+  currentUser = user;
+  const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = data;
+  authScreen.classList.add('hidden');
+  document.querySelectorAll('.user-card strong').forEach((el) => { el.textContent = currentProfile?.name || currentUser.email; });
+  document.querySelectorAll('.user-card span').forEach((el) => { el.textContent = currentProfile?.role === 'admin' ? '管理者' : currentProfile?.role === 'technician' ? '維修人員' : '一般使用者'; });
+  await loadRequests();
+}
+
+async function loadRequests() {
+  const { data, error } = await supabase.from('repair_requests').select('*, locations(name)').order('created_at', { ascending: false });
+  if (error) { console.error(error); return; }
+  const requests = data || [];
+  const rows = requests.slice(0, 8).map((request) => `<div class="ticket-row" data-request-id="${request.id}"><strong>${ticketNumber(request.ticket_no)}</strong><span>${request.title}</span><span class="tag">${formatCategory(request.category)}</span><span class="status ${statusClass(request.status)}">${formatStatus(request.status)}</span><span>${new Date(request.updated_at).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>`).join('');
+  document.querySelectorAll('#dashboard .ticket-row, #tickets .ticket-row').forEach((row) => row.remove());
+  document.querySelector('#dashboard .table-card').insertAdjacentHTML('beforeend', rows || '<div class="empty-state">目前還沒有報修案件</div>');
+  document.querySelector('#tickets .table-card').insertAdjacentHTML('beforeend', rows || '<div class="empty-state">目前還沒有報修案件</div>');
+  document.querySelectorAll('.ticket-row[data-request-id]').forEach((row) => row.addEventListener('click', () => openRequest(row.dataset.requestId)));
+  document.querySelector('#dashboard .stat-card strong').textContent = requests.length;
+  document.querySelector('#dashboard .stat-card:nth-child(2) strong').textContent = requests.filter((item) => ['assigned','in_progress'].includes(item.status)).length;
+  document.querySelector('#dashboard .stat-card:nth-child(3) strong').textContent = requests.filter((item) => item.status === 'completed').length;
+  document.querySelector('#dashboard .stat-card:nth-child(4) strong').textContent = requests.filter((item) => item.status === 'pending_user_confirmation').length;
+}
+
+async function openRequest(requestId) {
+  const { data } = await supabase.from('repair_requests').select('*, locations(name), profiles!repair_requests_technician_id_fkey(name)').eq('id', requestId).single();
+  if (!data) return;
+  document.querySelector('#modalTitle').textContent = ticketNumber(data.ticket_no);
+  document.querySelector('.modal-status').textContent = formatStatus(data.status);
+  document.querySelector('.modal-status').className = `modal-status status ${statusClass(data.status)}`;
+  const values = document.querySelectorAll('.detail-list strong');
+  values[0].textContent = data.title;
+  values[1].textContent = formatCategory(data.category);
+  values[2].textContent = data.locations?.name || '尚未設定';
+  values[3].textContent = data.profiles?.name || '待分派';
+  document.querySelector('#ticketModal').classList.add('open');
+}
+
+document.querySelector('#create form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const payload = { requester_id: currentUser.id, category: document.querySelector('#requestCategory').value, priority: document.querySelector('#requestPriority').value, title: document.querySelector('#requestTitle').value.trim(), description: document.querySelector('#requestDescription').value.trim(), contact_time: document.querySelector('#requestContactTime').value.trim() };
+  if (!payload.category || !payload.title || !payload.description) return;
+  const { data, error } = await supabase.from('repair_requests').insert(payload).select().single();
+  if (error) { window.alert(error.message); return; }
+  for (const file of document.querySelector('#requestFiles').files) {
+    const path = `${currentUser.id}/${data.id}/${Date.now()}-${file.name}`;
+    const upload = await supabase.storage.from('repair-attachments').upload(path, file);
+    if (!upload.error) await supabase.from('request_attachments').insert({ request_id: data.id, uploaded_by: currentUser.id, file_name: file.name, file_path: path, file_type: file.type });
+  }
+  event.target.reset(); document.querySelector('#fileList').textContent = ''; showPage('tickets'); await loadRequests();
+});
+
+document.querySelector('#uploadBox').addEventListener('click', () => document.querySelector('#requestFiles').click());
+document.querySelector('#requestFiles').addEventListener('change', (event) => { document.querySelector('#fileList').textContent = [...event.target.files].map((file) => file.name).join('、'); });
+document.querySelector('#saveDraftButton').addEventListener('click', async () => { const title = document.querySelector('#requestTitle').value.trim(); if (!title) return; await supabase.from('repair_requests').insert({ requester_id: currentUser.id, category: document.querySelector('#requestCategory').value || 'equipment', priority: document.querySelector('#requestPriority').value, title, description: document.querySelector('#requestDescription').value.trim() || '尚未補充', status: 'draft' }); showPage('tickets'); await loadRequests(); });
+
+supabase.auth.getSession().then(({ data }) => startApp(data.session?.user));
+supabase.auth.onAuthStateChange((_event, session) => { if (session?.user) startApp(session.user); });
