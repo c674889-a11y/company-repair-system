@@ -55,9 +55,11 @@ authForm.addEventListener('submit', async (event) => {
 async function startApp(user) {
   if (!user || !supabaseClient) return;
   currentUser = user;
-  const { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
-  currentProfile = data;
+  const profileResult = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = profileResult.data;
+  if (profileResult.error) console.error('profile lookup failed', profileResult.error);
   authScreen.classList.add('hidden');
+  authScreen.style.display = 'none';
   document.querySelector('.app-shell').style.visibility = 'visible';
   document.querySelectorAll('.user-card strong').forEach((el) => { el.textContent = currentProfile?.name || currentUser.email; });
   document.querySelectorAll('.user-card span').forEach((el) => { el.textContent = currentProfile?.role === 'admin' ? '管理者' : currentProfile?.role === 'technician' ? '維修人員' : '一般使用者'; });
