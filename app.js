@@ -1,6 +1,7 @@
 const SUPABASE_URL = 'https://wnpuxkhdqsmgpwpffbax.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lhCs9CYaQA8iydFNGBPr6w_IOs9biYo';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseLibrary = window.supabase || globalThis.supabase;
+const supabase = supabaseLibrary ? supabaseLibrary.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let currentUser = null;
 let currentProfile = null;
 let authMode = 'signin';
@@ -41,6 +42,7 @@ document.querySelector('#authModeSwitch').addEventListener('click', () => {
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   authError.textContent = '';
+  if (!supabase) { authError.textContent = '登入服務載入失敗，請重新整理頁面。'; return; }
   const email = document.querySelector('#authEmail').value.trim();
   const password = document.querySelector('#authPassword').value;
   const result = authMode === 'signin'
@@ -52,11 +54,12 @@ authForm.addEventListener('submit', async (event) => {
 });
 
 async function startApp(user) {
-  if (!user) return;
+  if (!user || !supabase) return;
   currentUser = user;
   const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
   currentProfile = data;
   authScreen.classList.add('hidden');
+  document.querySelector('.app-shell').style.visibility = 'visible';
   document.querySelectorAll('.user-card strong').forEach((el) => { el.textContent = currentProfile?.name || currentUser.email; });
   document.querySelectorAll('.user-card span').forEach((el) => { el.textContent = currentProfile?.role === 'admin' ? '管理者' : currentProfile?.role === 'technician' ? '維修人員' : '一般使用者'; });
   await loadRequests();
