@@ -101,7 +101,7 @@ document.querySelector('#create form').addEventListener('submit', async (event) 
   const payload = { requester_id: currentUser.id, category: document.querySelector('#requestCategory').value, priority: document.querySelector('#requestPriority').value, title: document.querySelector('#requestTitle').value.trim(), description: document.querySelector('#requestDescription').value.trim(), contact_time: document.querySelector('#requestContactTime').value.trim() };
   if (!payload.category || !payload.title || !payload.description) return;
   const { data, error } = await supabaseClient.from('repair_requests').insert(payload).select().single();
-  if (error) { window.alert(error.message); return; }
+  if (error) { window.alert('送出失敗：' + (error.message.includes('row-level security') ? '權限不足，請重新登入。' : '資料送出失敗，請稍後再試。')); return; }
   for (const file of document.querySelector('#requestFiles').files) {
     const path = `${currentUser.id}/${data.id}/${Date.now()}-${file.name}`;
     const upload = await supabaseClient.storage.from('repair-attachments').upload(path, file);
