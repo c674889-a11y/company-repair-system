@@ -123,14 +123,31 @@ document.querySelector('#create form').addEventListener('submit', async (event) 
   const form = event.target;
   const button = form.querySelector('button[type="submit"]');
   const files = [...document.querySelector('#requestFiles').files];
-  const payload = { requester_id: currentUser.id, category: document.querySelector('#requestCategory').value, priority: document.querySelector('#requestPriority').value, title: document.querySelector('#requestTitle').value.trim(), description: document.querySelector('#requestDescription').value.trim(), contact_time: document.querySelector('#requestContactTime').value.trim(), location_id: document.querySelector('#requestLocation').value || null };
-  if (!payload.category || !payload.title || !payload.description) { window.alert('請填寫報修類別、問題標題與問題描述。'); return; }
+  const category = document.querySelector('#requestCategory').value;
+  const priority = document.querySelector('#requestPriority').value;
+  const title = document.querySelector('#requestTitle').value.trim();
+  const description = document.querySelector('#requestDescription').value.trim();
+  const locationName = document.querySelector('#requestLocation').value.trim();
+  const locationDetail = document.querySelector('#requestLocationDetail').value.trim();
+  const contactTime = document.querySelector('#requestContactTime').value.trim();
+  const missing = [];
+  if (!category) missing.push('報修類別');
+  if (!title) missing.push('問題標題');
+  if (!description) missing.push('問題描述');
+  if (!locationName) missing.push('所在區域');
+  if (!locationDetail) missing.push('詳細位置');
+  if (!contactTime) missing.push('方便聯絡時間');
+  if (missing.length) { window.alert('請補填以下欄位：\n' + missing.map((name) => '・' + name).join('\n')); return; }
   const invalidFile = files.find((file) => file.size > MAX_FILE_SIZE || !ALLOWED_FILE_TYPES.includes(file.type));
   if (invalidFile) { window.alert('附件僅支援 JPG、PNG、PDF，且單一檔案不可超過 10MB。'); return; }
   button.disabled = true; button.textContent = '送出中…';
   try {
+    const { data: location, error: locationError } = await supabaseClient.from('locations').select('id').eq('name', locationName).eq('is_active', true).maybeSingle();
+    if (locationError) { window.alert('所在區域查詢失敗，請稍後再試。'); return; }
+    if (!location) { window.alert('找不到「' + locationName + '」的區域資料，請通知管理員先建立此地點。'); return; }
+    const payload = { requester_id: currentUser.id, category, priority, title, description, contact_time: contactTime, location_id: location.id };
     const { data, error } = await supabaseClient.from('repair_requests').insert(payload).select().single();
-    if (error) { window.alert(error.message.includes('row-level security') ? '權限不足，請重新登入。' : '資料送出失敗，請稍後再試。'); return; }
+    if (error) { window.alert(error.message.includes('row-level security') ? '權限不足，請重新登入。' : '資料送出失敗：' + (error.message || '請稍後再試。')); return; }
     let attachmentFailed = false;
     for (const file of files) {
       const safeName = file.name.replace(/[^\w.\-]/g, '_');
